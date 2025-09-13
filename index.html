@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Railway Fitting Operations</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.0.9/dist/html5-qrcode.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary: #1e40af;
+            --primary-dark: #1e3a8a;
+            --secondary: #f8fafc;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --card: #ffffff;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            --gradient: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--secondary);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .header-gradient {
+            background: var(--gradient);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+            border: 1px solid var(--border);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+        }
+
+        .tab-active {
+            position: relative;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .tab-active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        #reader {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-in-warehouse {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-installed {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .status-in-transit {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-needs-inspection {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .status-decommissioned {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+
+        .form-input {
+            transition: all 0.3s ease;
+            border: 1px solid var(--border);
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .scanning-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 64, 175, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .scanning-line {
+            height: 3px;
+            width: 80%;
+            background: var(--primary);
+            border-radius: 3px;
+            position: relative;
+            animation: scan 2s ease-in-out infinite;
+        }
+
+        @keyframes scan {
+            0% {
+                top: -40%;
+            }
+
+            50% {
+                top: 40%;
+            }
+
+            100% {
+                top: -40%;
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+    <header class="header-gradient text-white py-4 px-6 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i data-feather="package" class="w-8 h-8"></i>
+                <h1 class="text-xl font-bold">Railway Fitting Operations</h1>
+            </div>
+            <a href="/dashboard"
+                class="text-sm bg-white/20 hover:bg-white/30 py-1 px-3 rounded-full transition-all flex items-center space-x-1">
+                <i data-feather="bar-chart-2" class="w-4 h-4"></i>
+                <span>View Dashboard</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <div class="flex justify-center mb-8 bg-white rounded-xl p-1 shadow-sm">
+            <button
+                class="tab-button py-3 px-6 text-sm font-medium rounded-lg transition-all flex items-center space-x-2"
+                onclick="showTab('scanner')">
+                <i data-feather="maximize" class="w-4 h-4"></i>
+                <span>Scan Fitting</span>
+            </button>
+            <button
+                class="tab-button py-3 px-6 text-sm font-medium rounded-lg transition-all flex items-center space-x-2"
+                onclick="showTab('generator')">
+                <i data-feather="plus-circle" class="w-4 h-4"></i>
+                <span>Generate QR</span>
+            </button>
+        </div>
+
+        <!-- SCANNER TAB -->
+        <div id="scanner" class="tab-content active" data-aos="fade-up">
+            <div class="bg-white rounded-xl shadow-md overflow-hidden card-hover">
+                <div id="scanner-view">
+                    <div class="p-6 border-b border-gray-100">
+                        <h2 class="text-xl font-semibold text-gray-800 flex items-center space-x-2">
+                            <i data-feather="maximize" class="w-5 h-5"></i>
+                            <span>QR Code Scanner</span>
+                        </h2>
+                    </div>
+
+                    <div class="p-6">
+                        <div id="scannerMessage" class="hidden p-4 rounded-lg mb-4"></div>
+
+                        <div class="relative mx-auto max-w-xs mb-6">
+                            <div id="reader" class="mx-auto"></div>
+                            <div class="scanning-overlay hidden" id="scanningOverlay">
+                                <div class="scanning-line"></div>
+                            </div>
+                        </div>
+
+                        <button id="startButton"
+                            class="btn-primary py-3 px-6 rounded-lg text-white font-medium w-full max-w-xs mx-auto flex items-center justify-center space-x-2">
+                            <i data-feather="camera" class="w-5 h-5"></i>
+                            <span>Start Scanning</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="result-view" class="hidden">
+                    <div class="p-6 border-b border-gray-100">
+                        <h2 class="text-xl font-semibold text-gray-800 flex items-center space-x-2">
+                            <i data-feather="package" class="w-5 h-5"></i>
+                            <span>Fitting Details</span>
+                        </h2>
+                    </div>
+
+                    <div class="p-6">
+                        <div id="fittingDetails" class="mb-6"></div>
+
+                        <div class="bg-gray-50 p-5 rounded-xl mb-6">
+                            <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center space-x-2">
+                                <i data-feather="refresh-cw" class="w-5 h-5"></i>
+                                <span>Update Status</span>
+                            </h3>
+
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="newStatus" class="block text-sm font-medium text-gray-700 mb-1">New
+                                        Status</label>
+                                    <select id="newStatus" class="form-input w-full py-2 px-3 rounded-lg">
+                                        <option>In-Warehouse</option>
+                                        <option>Installed</option>
+                                        <option>In-Transit</option>
+                                        <option>Needs Inspection</option>
+                                        <option>Decommissioned</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="newLocation" class="block text-sm font-medium text-gray-700 mb-1">New
+                                        Location</label>
+                                    <input type="text" id="newLocation" placeholder="e.g., Nagpur Depot"
+                                        class="form-input w-full py-2 px-3 rounded-lg">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button id="updateButton"
+                                class="btn-primary py-3 px-6 rounded-lg text-white font-medium flex-1 flex items-center justify-center space-x-2">
+                                <i data-feather="save" class="w-5 h-5"></i>
+                                <span>Update Fitting</span>
+                            </button>
+
+                            <button id="rescanButton"
+                                class="btn-secondary py-3 px-6 rounded-lg text-white font-medium flex-1 flex items-center justify-center space-x-2">
+                                <i data-feather="rotate-ccw" class="w-5 h-5"></i>
+                                <span>Scan Another</span>
+                            </button>
+                        </div>
+
+                        <div id="updateMessage" class="mt-4 hidden p-4 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GENERATOR TAB -->
+        <div id="generator" class="tab-content hidden" data-aos="fade-up">
+            <div class="space-y-6">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden card-hover">
+                    <div class="p-6 border-b border-gray-100">
+                        <h2 class="text-xl font-semibold text-gray-800 flex items-center space-x-2">
+                            <i data-feather="file-text" class="w-5 h-5"></i>
+                            <span>Generate from CSV File</span>
+                        </h2>
+                    </div>
+
+                    <div class="p-6">
+                        <p class="text-gray-600 mb-4">Upload a CSV with 'Fitting_ID' and 'QR_Code_ID' columns to
+                            generate QR codes in bulk.</p>
+
+                        <div class="mb-4">
+                            <label for="csvFile" class="block text-sm font-medium text-gray-700 mb-2">CSV File</label>
+                            <div class="flex items-center">
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="file" id="csvFile" accept=".csv" class="hidden">
+                                    <div class="form-input py-2 px-3 rounded-lg truncate file-display">No file chosen
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button id="generateFromCsvButton"
+                            class="btn-primary py-3 px-6 rounded-lg text-white font-medium w-full flex items-center justify-center space-x-2">
+                            <i data-feather="download-cloud" class="w-5 h-5"></i>
+                            <span>Generate QR Codes</span>
+                        </button>
+
+                        <div id="csvMessage" class="mt-4 hidden p-4 rounded-lg"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-md overflow-hidden card-hover">
+                    <div class="p-6 border-b border-gray-100">
+                        <h2 class="text-xl font-semibold text-gray-800 flex items-center space-x-2">
+                            <i data-feather="plus" class="w-5 h-5"></i>
+                            <span>Add Single Fitting & Generate QR</span>
+                        </h2>
+                    </div>
+
+                    <div class="p-6">
+                        <p class="text-gray-600 mb-6">Enter details to add a new fitting to the database and create its
+                            QR code.</p>
+
+                        <form id="addFittingForm" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="fittingId" class="block text-sm font-medium text-gray-700 mb-1">Fitting
+                                        ID *</label>
+                                    <input type="text" id="fittingId" required placeholder="e.g., FIT-101"
+                                        class="form-input w-full py-2 px-3 rounded-lg">
+                                </div>
+
+                                <div>
+                                    <label for="vendorName" class="block text-sm font-medium text-gray-700 mb-1">Vendor
+                                        Name *</label>
+                                    <input type="text" id="vendorName" required placeholder="e.g., JSW Infra"
+                                        class="form-input w-full py-2 px-3 rounded-lg">
+                                </div>
+
+                                <div>
+                                    <label for="mfgDate"
+                                        class="block text-sm font-medium text-gray-700 mb-1">Manufacturing Date
+                                        *</label>
+                                    <input type="date" id="mfgDate" required
+                                        class="form-input w-full py-2 px-3 rounded-lg">
+                                </div>
+
+                                <div>
+                                    <label for="batchNumber" class="block text-sm font-medium text-gray-700 mb-1">Batch
+                                        Number *</label>
+                                    <input type="text" id="batchNumber" required placeholder="e.g., JS-987C"
+                                        class="form-input w-full py-2 px-3 rounded-lg">
+                                </div>
+                            </div>
+
+                            <button type="submit"
+                                class="btn-primary py-3 px-6 rounded-lg text-white font-medium w-full flex items-center justify-center space-x-2 mt-4">
+                                <i data-feather="plus-circle" class="w-5 h-5"></i>
+                                <span>Add Fitting & Generate</span>
+                            </button>
+                        </form>
+
+                        <div id="manualMessage" class="mt-4 hidden p-4 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initialize animations and icons
+            AOS.init({
+                duration: 600,
+                once: true
+            });
+            feather.replace();
+
+            // --- Configuration ---
+            const API_BASE_URL = window.location.origin;
+
+            // --- Global State ---
+            let currentScannedId = null;
+            let html5QrCode = null;
+
+            // --- DOM Element Cache ---
+            const scannerView = document.getElementById('scanner-view');
+            const resultView = document.getElementById('result-view');
+            const startButton = document.getElementById('startButton');
+            const rescanButton = document.getElementById('rescanButton');
+            const updateButton = document.getElementById('updateButton');
+            const fittingDetails = document.getElementById('fittingDetails');
+            const newStatusInput = document.getElementById('newStatus');
+            const newLocationInput = document.getElementById('newLocation');
+            const updateMessage = document.getElementById('updateMessage');
+            const scannerMessage = document.getElementById('scannerMessage');
+            const scanningOverlay = document.getElementById('scanningOverlay');
+
+            // Generator elements
+            const generateFromCsvButton = document.getElementById('generateFromCsvButton');
+            const csvFileInput = document.getElementById('csvFile');
+            const csvMessage = document.getElementById('csvMessage');
+            const addFittingForm = document.getElementById('addFittingForm');
+            const manualMessage = document.getElementById('manualMessage');
+            const fileDisplay = document.querySelector('.file-display');
+
+            // Update tab buttons with active class
+            const tabButtons = document.querySelectorAll('.tab-button');
+            tabButtons[0].classList.add('tab-active');
+
+            // File input display
+            csvFileInput.addEventListener('change', function () {
+                if (this.files.length > 0) {
+                    fileDisplay.textContent = this.files[0].name;
+                } else {
+                    fileDisplay.textContent = 'No file chosen';
+                }
+            });
+
+            // --- Tab Controls ---
+            window.showTab = (tabName) => {
+                document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+                document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+                document.getElementById(tabName).classList.remove('hidden');
+                document.getElementById(tabName).classList.add('active');
+
+                tabButtons.forEach(btn => btn.classList.remove('tab-active'));
+                event.currentTarget.classList.add('tab-active');
+
+                if (tabName !== 'scanner' && html5QrCode && html5QrCode.isScanning) {
+                    stopScanning();
+                }
+            };
+
+            // --- UI/Message Helpers ---
+            const showMessage = (element, text, isError = false) => {
+                element.textContent = text;
+                element.classList.remove('hidden');
+                if (isError) {
+                    element.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                    element.classList.remove('bg-green-50', 'text-green-700', 'border-green-200');
+                } else {
+                    element.classList.add('bg-green-50', 'text-green-700', 'border-green-200');
+                    element.classList.remove('bg-red-50', 'text-red-700', 'border-red-200');
+                }
+            };
+
+            const hideMessage = (element) => {
+                element.classList.add('hidden');
+            };
+
+            // --- View Management ---
+            const showScannerView = () => {
+                scannerView.classList.remove('hidden');
+                resultView.classList.add('hidden');
+                hideMessage(updateMessage);
+                hideMessage(scannerMessage);
+            };
+
+            const showResultView = (isLoading = false) => {
+                scannerView.classList.add('hidden');
+                resultView.classList.remove('hidden');
+                if (isLoading) {
+                    fittingDetails.innerHTML = '<div class="flex justify-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div></div>';
+                }
+            };
+
+            // --- QR Scanner Logic ---
+            const onScanSuccess = (decodedText, decodedResult) => {
+                console.log(`Scan result: ${decodedText}`);
+                stopScanning();
+                currentScannedId = decodedText;
+                fetchAndDisplayFitting(currentScannedId);
+            };
+
+            const stopScanning = () => {
+                scanningOverlay.classList.add('hidden');
+                if (html5QrCode && html5QrCode.isScanning) {
+                    html5QrCode.stop().then(() => console.log("QR Code scanning stopped.")).catch(err => console.error("Error stopping scanner:", err));
+                }
+            }
+
+            const startScanning = () => {
+                showScannerView();
+                scanningOverlay.classList.remove('hidden');
+
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("reader");
+                }
+
+                html5QrCode.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    onScanSuccess,
+                    (errorMessage) => { /* console.log(`QR Code no match: ${errorMessage}`); */ }
+                ).catch(err => {
+                    console.error(`Unable to start scanning, error: ${err}`);
+                    scanningOverlay.classList.add('hidden');
+                    showMessage(scannerMessage, `Error starting camera: ${err.name}. Please grant permissions and refresh.`, true);
+                });
+            };
+
+            const fetchAndDisplayFitting = (qrCodeId) => {
+                showResultView(true);
+
+                fetch(`${API_BASE_URL}/api/fitting/${qrCodeId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.json().then(errorData => {
+                                throw new Error(errorData.message || response.statusText);
+                            }).catch(() => {
+                                throw new Error(response.statusText);
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (!data.Fitting_ID) {
+                            throw new Error("Incomplete data received from server.");
+                        }
+
+                        let detailsHtml = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+                        for (const [key, value] of Object.entries(data)) {
+                            const formattedKey = key.replace(/_/g, ' ');
+                            let displayValue = value || 'N/A';
+
+                            if (key === 'Status') {
+                                displayValue = `<span class="status-badge status-${value.toLowerCase().replace(' ', '-')}">${value}</span>`;
+                            }
+
+                            detailsHtml += `
+                                <div class="bg-gray-50 p-3 rounded-lg">
+                                    <div class="text-xs font-medium text-gray-500 uppercase tracking-wider">${formattedKey}</div>
+                                    <div class="text-sm font-semibold mt-1">${displayValue}</div>
+                                </div>
+                            `;
+                        }
+                        detailsHtml += '</div>';
+                        fittingDetails.innerHTML = detailsHtml;
+
+                        newStatusInput.value = data.Status || 'In-Warehouse';
+                        newLocationInput.value = data.Location || '';
+                    })
+                    .catch(error => {
+                        showResultView();
+                        fittingDetails.innerHTML = `
+                            <div class="text-center py-8">
+                                <i data-feather="alert-circle" class="w-12 h-12 text-red-500 mx-auto mb-3"></i>
+                                <p class="text-red-600 font-medium">Could not fetch fitting data: ${error.message}</p>
+                            </div>
+                        `;
+                        feather.replace();
+                    });
+            };
+
+            const handleUpdate = () => {
+                if (!currentScannedId) return;
+
+                const payload = {
+                    status: newStatusInput.value,
+                    location: newLocationInput.value
+                };
+
+                showMessage(updateMessage, 'Updating fitting information...');
+
+                fetch(`${API_BASE_URL}/api/fitting/update/${currentScannedId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showMessage(updateMessage, data.message);
+                            setTimeout(() => fetchAndDisplayFitting(currentScannedId), 500);
+                        } else {
+                            throw new Error(data.message);
+                        }
+                    })
+                    .catch(error => {
+                        showMessage(updateMessage, `Update Failed: ${error.message}`, true);
+                    });
+            };
+
+            // --- QR Generator Logic ---
+            const handleGenerateFromCsv = () => {
+                const file = csvFileInput.files[0];
+                if (!file) {
+                    showMessage(csvMessage, "Please select a CSV file first.", true);
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                showMessage(csvMessage, "Uploading and processing CSV file...");
+
+                fetch(`${API_BASE_URL}/api/generate_from_csv`, {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showMessage(csvMessage, data.message);
+                            csvFileInput.value = '';
+                            fileDisplay.textContent = 'No file chosen';
+                        } else {
+                            throw new Error(data.message);
+                        }
+                    })
+                    .catch(error => {
+                        showMessage(csvMessage, `Error: ${error.message}`, true);
+                    });
+            };
+
+            const handleAddFitting = (event) => {
+                event.preventDefault();
+
+                const mfgDate = document.getElementById('mfgDate').value;
+                const formattedDate = mfgDate ? new Date(mfgDate).toLocaleDateString('en-GB').replace(/\//g, '-') : '';
+
+                const payload = {
+                    "Fitting_ID": document.getElementById('fittingId').value,
+                    "Vendor_Name": document.getElementById('vendorName').value,
+                    "Manufacturing_Date": formattedDate,
+                    "Batch_Number": document.getElementById('batchNumber').value,
+                    "Status": "In-Warehouse", "Location": "Main Depot", "Initial_Health_Score": 100
+                };
+
+                showMessage(manualMessage, "Adding new fitting to database...");
+
+                fetch(`${API_BASE_URL}/api/add_fitting`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showMessage(manualMessage, data.message);
+                            addFittingForm.reset();
+                        } else {
+                            throw new Error(data.message);
+                        }
+                    })
+                    .catch(error => {
+                        showMessage(manualMessage, `Error: ${error.message}`, true);
+                    });
+            };
+
+            // --- Event Listeners ---
+            startButton.addEventListener('click', startScanning);
+            rescanButton.addEventListener('click', startScanning);
+            updateButton.addEventListener('click', handleUpdate);
+            generateFromCsvButton.addEventListener('click', handleGenerateFromCsv);
+            addFittingForm.addEventListener('submit', handleAddFitting);
+
+            // Re-initialize feather icons after dynamic content changes
+            const observer = new MutationObserver(function (mutations) {
+                feather.replace();
+            });
+
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+        });
+    </script>
+    <script>
+        feather.replace();
+    </script>
+</body>
+
+</html>
